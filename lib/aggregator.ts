@@ -108,6 +108,10 @@ export function applyFilters(events: AggregatedEvent[], filters: Partial<FilterS
       const diffDays = Math.floor((eventDate.getTime() - today.getTime()) / 86400000);
       if (filters.dateFilter === 'today') return diffDays === 0;
       if (filters.dateFilter === 'tomorrow') return diffDays === 1;
+      if (filters.dateFilter === 'this-weekend') {
+        const day = eventDate.getDay(); // 0=Sun, 6=Sat
+        return diffDays >= 0 && diffDays <= 7 && (day === 0 || day === 6);
+      }
       if (filters.dateFilter === 'this-week') return diffDays >= 0 && diffDays <= 7;
       return true;
     });

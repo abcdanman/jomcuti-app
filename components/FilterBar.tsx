@@ -28,6 +28,7 @@ const DATE_FILTERS: { value: FilterState['dateFilter']; label: string }[] = [
   { value: 'all', label: 'Any Date' },
   { value: 'today', label: 'Today' },
   { value: 'tomorrow', label: 'Tomorrow' },
+  { value: 'this-weekend', label: 'This Weekend' },
   { value: 'this-week', label: 'This Week' },
 ];
 

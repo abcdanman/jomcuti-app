@@ -57,8 +57,91 @@ export interface FilterState {
   category: Category | 'all';
   sortBy: 'price-asc' | 'price-desc' | 'date' | 'rating';
   maxPrice: number;
-  dateFilter: 'today' | 'tomorrow' | 'this-week' | 'all';
+  dateFilter: 'today' | 'tomorrow' | 'this-weekend' | 'this-week' | 'all';
 }
+
+// ─── F&B Types ────────────────────────────────────────────────────────────────
+
+export type FnbPlatform =
+  | 'fave'
+  | 'eatigo'
+  | 'grab'
+  | 'shopee-food'
+  | 'hungry'
+  | 'boost'
+  | 'mypromo'
+  | 'merchant';
+
+export type DealType =
+  | 'percent-off'    // e.g. 30% off
+  | 'bogo'           // buy-one-get-one
+  | 'cashback'       // cashback in app wallet
+  | 'fixed-off'      // RM10 off
+  | 'free-item'      // free dessert, free drink
+  | 'voucher';       // promo code voucher
+
+export type Cuisine =
+  | 'malaysian'
+  | 'chinese'
+  | 'indian'
+  | 'western'
+  | 'japanese'
+  | 'korean'
+  | 'thai'
+  | 'italian'
+  | 'cafe'
+  | 'fast-food'
+  | 'seafood'
+  | 'vegetarian'
+  | 'buffet'
+  | 'other';
+
+export interface FnbDeal {
+  id: string;
+  restaurantName: string;
+  description: string;
+  cuisine: Cuisine;
+  city: City;
+  address: string;
+  imageUrl: string;
+
+  platform: FnbPlatform;
+  platformUrl: string;
+
+  dealType: DealType;
+  dealLabel: string;          // e.g. "30% OFF", "Buy 1 Free 1"
+  discountPercent?: number;   // 0-100
+  originalPrice?: number;     // for fixed price deals (e.g. RM25 buffet)
+  dealPrice?: number;         // price after deal
+  cashbackAmount?: number;    // for cashback deals
+  voucherCode?: string;       // promo code if applicable
+
+  minSpend?: number;          // minimum spend to qualify (MYR)
+  maxDiscount?: number;       // cap on discount (MYR)
+  validFrom?: string;         // ISO date
+  validUntil?: string;        // ISO date
+  validDays?: string[];       // e.g. ['Mon','Tue','Wed']
+  validHours?: string;        // e.g. "11:00–15:00" (Eatigo time slots)
+
+  rating?: number;
+  reviewCount?: number;
+  available: boolean;
+  isNew?: boolean;
+  isHot?: boolean;
+  tags: string[];
+}
+
+export interface FnbFilterState {
+  city: City | 'all';
+  cuisine: Cuisine | 'all';
+  dealType: DealType | 'all';
+  platform: FnbPlatform | 'all';
+  sortBy: 'discount-desc' | 'discount-asc' | 'rating' | 'newest';
+  minDiscount: number;        // 0-100 %
+  validToday: boolean;
+}
+
+// ─── Push ────────────────────────────────────────────────────────────────────
 
 export interface PushSubscriptionData {
   endpoint: string;

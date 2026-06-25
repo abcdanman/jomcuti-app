@@ -104,7 +104,7 @@ export default function EventCard({ event, compact = false }: Props) {
 
         {topRating > 0 && (
           <div className="flex items-center gap-1 mb-2">
-            <span className="text-yellow-400 text-xs">{'★'.repeat(Math.round(topRating))}</span>
+            <span className="text-yellow-400 text-xs">{'★'.repeat(Math.min(5, Math.round(topRating)))}</span>
             <span className="text-xs text-gray-500">{topRating.toFixed(1)}</span>
           </div>
         )}
