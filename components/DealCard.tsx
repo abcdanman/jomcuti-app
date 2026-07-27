@@ -1,6 +1,8 @@
 'use client';
 import { FnbDeal } from '@/types';
 
+const PAGE_LOADED_AT = Date.now();
+
 const PLATFORM_STYLE: Record<string, { bg: string; text: string; label: string; emoji: string }> = {
   fave:        { bg: 'bg-green-500',  text: 'text-white', label: 'Fave',        emoji: '💚' },
   eatigo:      { bg: 'bg-orange-500', text: 'text-white', label: 'Eatigo',      emoji: '🍽️' },
@@ -38,7 +40,7 @@ export default function DealCard({ deal }: Props) {
 
   const isExpiringSoon =
     deal.validUntil &&
-    new Date(deal.validUntil).getTime() - Date.now() < 3 * 86400000;
+    new Date(deal.validUntil).getTime() - PAGE_LOADED_AT < 3 * 86400000;
 
   return (
     <div className="group bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100 flex flex-col">

@@ -4,24 +4,26 @@ import { useState, useEffect } from 'react';
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
 
 export default function PushNotificationButton() {
-  const [permission, setPermission] = useState<NotificationPermission>('default');
+  const [permission, setPermission] = useState<NotificationPermission>(
+    () => typeof Notification !== 'undefined' ? Notification.permission : 'default'
+  );
   const [subscribed, setSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (typeof Notification !== 'undefined') {
-      setPermission(Notification.permission);
-    }
-    checkSubscription();
-  }, []);
+    let active = true;
 
-  async function checkSubscription() {
-    if (!('serviceWorker' in navigator)) return;
-    const reg = await navigator.serviceWorker.getRegistration();
-    if (!reg) return;
-    const sub = await reg.pushManager.getSubscription();
-    setSubscribed(!!sub);
-  }
+    async function loadSubscription() {
+      if (!('serviceWorker' in navigator)) return;
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) return;
+      const sub = await reg.pushManager.getSubscription();
+      if (active) setSubscribed(!!sub);
+    }
+
+    void loadSubscription();
+    return () => { active = false; };
+  }, []);
 
   async function subscribe() {
     if (!VAPID_PUBLIC_KEY) {

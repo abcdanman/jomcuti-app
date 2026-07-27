@@ -5,9 +5,9 @@ import { FnbDeal, City, Cuisine, DealType, FnbPlatform } from '@/types';
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const city = (searchParams.get('city') || 'kuala-lumpur') as City;
-  const cuisine = searchParams.get('cuisine') as Cuisine | null;
-  const dealType = searchParams.get('dealType') as DealType | null;
-  const platform = searchParams.get('platform') as FnbPlatform | null;
+  const cuisine = searchParams.get('cuisine') as Cuisine | 'all' | null;
+  const dealType = searchParams.get('dealType') as DealType | 'all' | null;
+  const platform = searchParams.get('platform') as FnbPlatform | 'all' | null;
   const sortBy = searchParams.get('sort') || 'discount-desc';
   const minDiscount = Number(searchParams.get('minDiscount') || 0);
   const validToday = searchParams.get('validToday') === 'true';

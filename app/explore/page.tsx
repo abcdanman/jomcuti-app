@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import EventCard from '@/components/EventCard';
 import FilterBar from '@/components/FilterBar';
 import { AggregatedEvent, FilterState, City } from '@/types';
@@ -26,31 +26,34 @@ function ExploreContent() {
     dateFilter: (searchParams.get('date') as FilterState['dateFilter']) || 'all',
   });
 
-  const fetchEvents = useCallback(async (f: FilterState) => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        city: f.city,
-        category: f.category,
-        sort: f.sortBy,
-        date: f.dateFilter,
-        maxPrice: String(f.maxPrice),
-      });
-      const res = await fetch(`/api/events?${params}`);
-      const data = await res.json();
-      setEvents(data.events || []);
-    } catch {
-      setEvents([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    fetchEvents(filters);
-  }, [filters, fetchEvents]);
+    const controller = new AbortController();
+
+    async function loadEvents() {
+      try {
+        const params = new URLSearchParams({
+          city: filters.city,
+          category: filters.category,
+          sort: filters.sortBy,
+          date: filters.dateFilter,
+          maxPrice: String(filters.maxPrice),
+        });
+        const res = await fetch(`/api/events?${params}`, { signal: controller.signal });
+        const data = await res.json();
+        setEvents(data.events || []);
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) setEvents([]);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    void loadEvents();
+    return () => controller.abort();
+  }, [filters]);
 
   function updateFilters(partial: Partial<FilterState>) {
+    setLoading(true);
     setFilters((prev) => ({ ...prev, ...partial }));
   }
 
@@ -104,13 +107,13 @@ function ExploreContent() {
           <div className="text-center py-20">
             <p className="text-5xl mb-4">🎭</p>
             <p className="text-xl font-semibold text-gray-700">
-              {search ? `No results for "${search}"` : 'No events found'}
+              {search ? <>No results for &ldquo;{search}&rdquo;</> : 'No events found'}
             </p>
             <p className="text-gray-400 mt-2">
               {search ? 'Try a different search term' : 'Try adjusting your filters or selecting a different city'}
             </p>
             <button
-              onClick={() => { setFilters(DEFAULT_FILTERS); setSearch(''); }}
+              onClick={() => { setLoading(true); setFilters(DEFAULT_FILTERS); setSearch(''); }}
               className="mt-6 bg-indigo-600 text-white px-6 py-2 rounded-full font-semibold hover:bg-indigo-700 transition-colors"
             >
               Reset All
@@ -122,7 +125,7 @@ function ExploreContent() {
             <div className="flex items-center justify-between">
               <p className="text-sm text-gray-500">
                 Showing <span className="font-semibold text-gray-900">{displayedEvents.length}</span> events
-                {search && <span className="text-indigo-600"> for "{search}"</span>}
+                {search && <span className="text-indigo-600"> for &ldquo;{search}&rdquo;</span>}
                 {filters.sortBy === 'price-asc' && ' · sorted by price ↑'}
                 {filters.sortBy === 'price-desc' && ' · sorted by price ↓'}
                 {filters.sortBy === 'date' && ' · sorted by date'}

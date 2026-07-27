@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { FnbDeal, FnbFilterState, City } from '@/types';
 import DealCard from '@/components/DealCard';
@@ -34,33 +34,36 @@ function FnbContent() {
     platform: (searchParams.get('platform') as FnbFilterState['platform']) || 'all',
   });
 
-  const fetchDeals = useCallback(async (f: FnbFilterState) => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        city: f.city,
-        cuisine: f.cuisine,
-        dealType: f.dealType,
-        platform: f.platform,
-        sort: f.sortBy,
-        minDiscount: String(f.minDiscount),
-        validToday: String(f.validToday),
-      });
-      const res = await fetch(`/api/fnb?${params}`);
-      const data = await res.json();
-      setDeals(data.deals || []);
-    } catch {
-      setDeals([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    fetchDeals(filters);
-  }, [filters, fetchDeals]);
+    const controller = new AbortController();
+
+    async function loadDeals() {
+      try {
+        const params = new URLSearchParams({
+          city: filters.city,
+          cuisine: filters.cuisine,
+          dealType: filters.dealType,
+          platform: filters.platform,
+          sort: filters.sortBy,
+          minDiscount: String(filters.minDiscount),
+          validToday: String(filters.validToday),
+        });
+        const res = await fetch(`/api/fnb?${params}`, { signal: controller.signal });
+        const data = await res.json();
+        setDeals(data.deals || []);
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) setDeals([]);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    void loadDeals();
+    return () => controller.abort();
+  }, [filters]);
 
   function updateFilters(partial: Partial<FnbFilterState>) {
+    setLoading(true);
     setFilters((prev) => ({ ...prev, ...partial }));
   }
 
@@ -125,7 +128,7 @@ function FnbContent() {
             <p className="text-xl font-semibold text-gray-700">No deals found</p>
             <p className="text-gray-400 mt-2">Try a different city or remove some filters</p>
             <button
-              onClick={() => setFilters(DEFAULT_FILTERS)}
+              onClick={() => { setLoading(true); setFilters(DEFAULT_FILTERS); }}
               className="mt-6 bg-orange-500 text-white px-6 py-2 rounded-full font-semibold hover:bg-orange-600 transition-colors"
             >
               Reset Filters

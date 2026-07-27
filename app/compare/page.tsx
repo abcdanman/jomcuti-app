@@ -25,11 +25,11 @@ function CompareContent() {
   const city = searchParams.get('city') || 'kuala-lumpur';
 
   const [event, setEvent] = useState<AggregatedEvent | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(Boolean(id));
+  const [error, setError] = useState(id ? '' : 'No event selected');
 
   useEffect(() => {
-    if (!id) { setError('No event selected'); setLoading(false); return; }
+    if (!id) return;
     fetch(`/api/compare?id=${encodeURIComponent(id)}&city=${city}`)
       .then((r) => r.json())
       .then((d) => {
