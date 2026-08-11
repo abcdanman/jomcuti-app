@@ -1,4 +1,6 @@
 import { FnbDeal, City } from '@/types';
+import { addDays, getMalaysiaDateString } from '@/lib/date';
+import { fetchWithTimeout } from '@/lib/http';
 
 // ─── Fave ─────────────────────────────────────────────────────────────────────
 // Fave (fave.com/my) — cashback & deals at Malaysian restaurants
@@ -7,10 +9,11 @@ import { FnbDeal, City } from '@/types';
 export async function fetchFaveDeals(city: City): Promise<FnbDeal[]> {
   try {
     const { load } = await import('cheerio');
-    const citySlug = CITY_SLUGS[city] || 'kuala-lumpur';
+    const citySlug = CITY_SLUGS[city];
+    if (!citySlug) return getMockFaveDeals(city);
     const url = `https://myfave.com/en-my/${citySlug}/food-beverages`;
 
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
         'Accept-Language': 'en-US,en;q=0.9',
@@ -50,7 +53,9 @@ export async function fetchFaveDeals(city: City): Promise<FnbDeal[]> {
           });
         }
         if (results.length > 0) return results;
-      } catch {}
+      } catch {
+        // Fall back to sample data when the upstream page shape changes.
+      }
     }
 
     return getMockFaveDeals(city);
@@ -128,8 +133,9 @@ const CITY_SLUGS: Partial<Record<City, string>> = {
 
 // ─── Mock data ────────────────────────────────────────────────────────────────
 
-const TOMORROW = new Date(Date.now() + 86400000).toISOString().split('T')[0];
-const NEXT_MONTH = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+const TODAY = getMalaysiaDateString();
+const TOMORROW = addDays(TODAY, 1);
+const NEXT_MONTH = addDays(TODAY, 30);
 
 function getMockFaveDeals(city: City): FnbDeal[] {
   const all: FnbDeal[] = [
@@ -239,7 +245,7 @@ function getMockFaveDeals(city: City): FnbDeal[] {
       tags: ['kopitiam', 'coffee', 'breakfast'],
     },
   ];
-  return all.filter((d) => d.city === city);
+  return all.filter((deal) => deal.city === city).map((deal) => ({ ...deal, isSample: true }));
 }
 
 function getMockEatigoDeals(city: City): FnbDeal[] {
@@ -367,7 +373,7 @@ function getMockEatigoDeals(city: City): FnbDeal[] {
       tags: ['japanese', 'sashimi', 'set meal'],
     },
   ];
-  return all.filter((d) => d.city === city);
+  return all.filter((deal) => deal.city === city).map((deal) => ({ ...deal, isSample: true }));
 }
 
 function getMockGrabDeals(city: City): FnbDeal[] {
@@ -445,7 +451,7 @@ function getMockGrabDeals(city: City): FnbDeal[] {
       tags: ['bogo', 'weekend deal', 'grab'],
     },
   ];
-  return all.filter((d) => d.city === city);
+  return all.filter((deal) => deal.city === city).map((deal) => ({ ...deal, isSample: true }));
 }
 
 function getMockShopeeFoodDeals(city: City): FnbDeal[] {
@@ -489,7 +495,7 @@ function getMockShopeeFoodDeals(city: City): FnbDeal[] {
       tags: ['penang', 'shopee', 'local food'],
     },
   ];
-  return all.filter((d) => d.city === city);
+  return all.filter((deal) => deal.city === city).map((deal) => ({ ...deal, isSample: true }));
 }
 
 function getMockBoostDeals(city: City): FnbDeal[] {
@@ -560,5 +566,5 @@ function getMockBoostDeals(city: City): FnbDeal[] {
       tags: ['kfc', 'chicken', 'fast food', 'boost'],
     },
   ];
-  return all.filter((d) => d.city === city);
+  return all.filter((deal) => deal.city === city).map((deal) => ({ ...deal, isSample: true }));
 }

@@ -1,5 +1,7 @@
 export type Platform = 'klook' | 'ticket2u' | 'ticketmaster' | 'eventbrite' | 'redbus';
 
+export type PriceStatus = 'priced' | 'free' | 'unknown';
+
 export type Category =
   | 'theme-park'
   | 'concert'
@@ -27,11 +29,13 @@ export interface EventListing {
   platform: Platform;
   platformUrl: string;
   price: number;      // in MYR
+  priceStatus: PriceStatus;
   originalPrice?: number;  // before discount
   currency: 'MYR';
   rating?: number;    // 0-5
   reviewCount?: number;
   available: boolean;
+  isSample?: boolean;
   tags: string[];
 }
 
@@ -49,7 +53,9 @@ export interface AggregatedEvent {
   listings: EventListing[];  // one per platform
   lowestPrice: number;
   highestPrice: number;
+  priceStatus: PriceStatus;
   bestPlatform: Platform;    // platform with lowest price
+  isSample: boolean;
 }
 
 export interface FilterState {
@@ -58,6 +64,7 @@ export interface FilterState {
   sortBy: 'price-asc' | 'price-desc' | 'date' | 'rating';
   maxPrice: number;
   dateFilter: 'today' | 'tomorrow' | 'this-weekend' | 'this-week' | 'all';
+  search: string;
 }
 
 // ─── F&B Types ────────────────────────────────────────────────────────────────
@@ -126,6 +133,7 @@ export interface FnbDeal {
   rating?: number;
   reviewCount?: number;
   available: boolean;
+  isSample?: boolean;
   isNew?: boolean;
   isHot?: boolean;
   tags: string[];
@@ -139,6 +147,7 @@ export interface FnbFilterState {
   sortBy: 'discount-desc' | 'discount-asc' | 'rating' | 'newest';
   minDiscount: number;        // 0-100 %
   validToday: boolean;
+  search: string;
 }
 
 // ─── Push ────────────────────────────────────────────────────────────────────

@@ -60,6 +60,20 @@ interface Props {
 export default function FnbFilterBar({ filters, onChange, total }: Props) {
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-4">
+      <div>
+        <label htmlFor="deal-search" className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+          Search deals
+        </label>
+        <input
+          id="deal-search"
+          type="search"
+          value={filters.search}
+          onChange={(event) => onChange({ search: event.target.value.slice(0, 100) })}
+          placeholder="Restaurant, cuisine, neighbourhood..."
+          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+        />
+      </div>
+
       {/* City pills */}
       <div>
         <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
@@ -68,6 +82,7 @@ export default function FnbFilterBar({ filters, onChange, total }: Props) {
         <div className="flex flex-wrap gap-2">
           {CITIES.map((c) => (
             <button
+              type="button"
               key={c.value}
               onClick={() => onChange({ city: c.value })}
               className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
@@ -85,10 +100,11 @@ export default function FnbFilterBar({ filters, onChange, total }: Props) {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {/* Cuisine */}
         <div>
-          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+          <label htmlFor="deal-cuisine" className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
             Cuisine
           </label>
           <select
+            id="deal-cuisine"
             value={filters.cuisine}
             onChange={(e) => onChange({ cuisine: e.target.value as Cuisine | 'all' })}
             className="w-full border border-gray-200 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
@@ -99,10 +115,11 @@ export default function FnbFilterBar({ filters, onChange, total }: Props) {
 
         {/* Deal type */}
         <div>
-          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+          <label htmlFor="deal-type" className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
             Deal Type
           </label>
           <select
+            id="deal-type"
             value={filters.dealType}
             onChange={(e) => onChange({ dealType: e.target.value as DealType | 'all' })}
             className="w-full border border-gray-200 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
@@ -113,10 +130,11 @@ export default function FnbFilterBar({ filters, onChange, total }: Props) {
 
         {/* Platform */}
         <div>
-          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+          <label htmlFor="deal-platform" className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
             Platform
           </label>
           <select
+            id="deal-platform"
             value={filters.platform}
             onChange={(e) => onChange({ platform: e.target.value as FnbPlatform | 'all' })}
             className="w-full border border-gray-200 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
@@ -127,10 +145,11 @@ export default function FnbFilterBar({ filters, onChange, total }: Props) {
 
         {/* Sort */}
         <div>
-          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+          <label htmlFor="deal-sort" className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
             Sort By
           </label>
           <select
+            id="deal-sort"
             value={filters.sortBy}
             onChange={(e) => onChange({ sortBy: e.target.value as FnbFilterState['sortBy'] })}
             className="w-full border border-gray-200 rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
@@ -143,10 +162,11 @@ export default function FnbFilterBar({ filters, onChange, total }: Props) {
       {/* Min discount slider + valid today toggle */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1">
-          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+          <label htmlFor="deal-min-discount" className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
             Min Discount: {filters.minDiscount === 0 ? 'Any' : `${filters.minDiscount}%`}
           </label>
           <input
+            id="deal-min-discount"
             type="range"
             min={0}
             max={50}
@@ -162,18 +182,23 @@ export default function FnbFilterBar({ filters, onChange, total }: Props) {
 
         <div className="flex items-center gap-3 sm:pt-5">
           <label className="flex items-center gap-2 cursor-pointer select-none">
-            <div
-              onClick={() => onChange({ validToday: !filters.validToday })}
-              className={`w-10 h-6 rounded-full transition-colors relative ${
-                filters.validToday ? 'bg-orange-500' : 'bg-gray-200'
-              }`}
+            <input
+              type="checkbox"
+              role="switch"
+              checked={filters.validToday}
+              onChange={(event) => onChange({ validToday: event.target.checked })}
+              className="sr-only"
+            />
+            <span
+              aria-hidden="true"
+              className={`w-10 h-6 rounded-full transition-colors relative ${filters.validToday ? 'bg-orange-500' : 'bg-gray-200'}`}
             >
               <span
                 className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${
                   filters.validToday ? 'translate-x-5' : 'translate-x-1'
                 }`}
               />
-            </div>
+            </span>
             <span className="text-sm text-gray-700 font-medium whitespace-nowrap">Valid Today Only</span>
           </label>
         </div>

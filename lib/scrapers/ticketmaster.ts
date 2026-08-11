@@ -1,8 +1,10 @@
 import { EventListing, City } from '@/types';
+import { addDays, getMalaysiaDateString } from '@/lib/date';
+import { fetchWithTimeout } from '@/lib/http';
 
 // TicketMaster Discovery API — free public API
 // Get your key at: https://developer.ticketmaster.com/
-const TM_API_KEY = process.env.TICKETMASTER_API_KEY || 'KkCCFMBjBsQe5MgPRhPzOdAKpkiWR9rk';
+const TM_API_KEY = process.env.TICKETMASTER_API_KEY || '';
 
 const CITY_COORDS: Record<City, { lat: number; lon: number }> = {
   'kuala-lumpur': { lat: 3.139, lon: 101.6869 },
@@ -16,6 +18,7 @@ const CITY_COORDS: Record<City, { lat: number; lon: number }> = {
 
 export async function fetchTicketMasterEvents(city: City): Promise<EventListing[]> {
   try {
+    if (!TM_API_KEY) return getMockTMData(city);
     const coords = CITY_COORDS[city];
     const url = new URL('https://app.ticketmaster.com/discovery/v2/events.json');
     url.searchParams.set('apikey', TM_API_KEY);
@@ -25,7 +28,7 @@ export async function fetchTicketMasterEvents(city: City): Promise<EventListing[
     url.searchParams.set('unit', 'km');
     url.searchParams.set('size', '20');
 
-    const res = await fetch(url.toString());
+    const res = await fetchWithTimeout(url);
 
     if (!res.ok) return getMockTMData(city);
 
@@ -67,10 +70,11 @@ function mapTMEvent(e: TMEvent, city: City): EventListing {
     city,
     venue,
     imageUrl: bestImage,
-    date: e.dates?.start?.localDate || new Date().toISOString().split('T')[0],
+    date: e.dates?.start?.localDate || getMalaysiaDateString(),
     platform: 'ticketmaster',
     platformUrl: e.url,
     price,
+    priceStatus: priceRange ? 'priced' : 'unknown',
     currency: 'MYR',
     available: true,
     tags: [segment, classification?.genre?.name || ''].filter(Boolean),
@@ -86,8 +90,9 @@ function segmentToCategory(segment: string): EventListing['category'] {
 }
 
 function getMockTMData(city: City): EventListing[] {
-  const nextMonth = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
-  return [
+  const today = getMalaysiaDateString();
+  const nextMonth = addDays(today, 30);
+  const allEvents: EventListing[] = [
     {
       id: `ticketmaster-mock-1-${city}`,
       title: 'International Pop Music Festival Malaysia',
@@ -100,6 +105,7 @@ function getMockTMData(city: City): EventListing[] {
       platform: 'ticketmaster',
       platformUrl: 'https://www.ticketmaster.my/event/intl-pop-fest',
       price: 288,
+      priceStatus: 'priced',
       originalPrice: 350,
       currency: 'MYR',
       rating: 4.8,
@@ -115,10 +121,11 @@ function getMockTMData(city: City): EventListing[] {
       city: 'kuala-lumpur',
       venue: 'National Stadium, Bukit Jalil',
       imageUrl: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=600',
-      date: new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0],
+      date: addDays(today, 3),
       platform: 'ticketmaster',
       platformUrl: 'https://www.ticketmaster.my/event/mpl-football',
       price: 60,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.5,
       reviewCount: 892,
@@ -126,4 +133,6 @@ function getMockTMData(city: City): EventListing[] {
       tags: ['football', 'sports', 'live'],
     },
   ];
+
+  return allEvents.filter((event) => event.city === city).map((event) => ({ ...event, isSample: true }));
 }

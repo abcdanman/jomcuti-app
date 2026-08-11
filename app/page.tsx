@@ -5,6 +5,8 @@ import DealCard from '@/components/DealCard';
 import PushNotificationButton from '@/components/PushNotificationButton';
 import Link from 'next/link';
 
+export const revalidate = 3600;
+
 const CITIES = [
   { value: 'kuala-lumpur', label: 'Kuala Lumpur', emoji: '🏙️' },
   { value: 'penang', label: 'Penang', emoji: '🌊' },
@@ -12,6 +14,7 @@ const CITIES = [
   { value: 'kota-kinabalu', label: 'Kota Kinabalu', emoji: '🏔️' },
   { value: 'malacca', label: 'Malacca', emoji: '🏰' },
   { value: 'langkawi', label: 'Langkawi', emoji: '🏝️' },
+  { value: 'ipoh', label: 'Ipoh', emoji: '🌳' },
 ];
 
 export default async function HomePage() {
@@ -23,6 +26,7 @@ export default async function HomePage() {
   ]);
 
   const today = new Date().toLocaleDateString('en-MY', {
+    timeZone: 'Asia/Kuala_Lumpur',
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -40,7 +44,7 @@ export default async function HomePage() {
                 JomCuti 🇲🇾
               </h1>
               <p className="text-indigo-200 text-lg mb-1">
-                Compare entertainment prices across Klook, Ticket2u, TicketMaster & more
+                Find Malaysian activities, compare listed prices, and discover dining deals
               </p>
               <p className="text-indigo-300 text-sm">{today}</p>
             </div>
@@ -79,6 +83,9 @@ export default async function HomePage() {
       </div>
 
       <div className="max-w-6xl mx-auto px-4 py-10 space-y-12">
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+          Live provider data is used when available. Clearly labelled sample listings keep the prototype useful when a feed is unavailable.
+        </div>
 
         {/* How it works */}
         <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -190,7 +197,7 @@ export default async function HomePage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {fnbKL
-                .sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0))
+                .toSorted((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0))
                 .slice(0, 3)
                 .map((deal) => (
                   <DealCard key={deal.id} deal={deal} />
@@ -201,7 +208,7 @@ export default async function HomePage() {
 
         {/* Platform coverage */}
         <section className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
-          <h2 className="text-xl font-bold text-gray-900 mb-6 text-center">Platforms We Track</h2>
+          <h2 className="text-xl font-bold text-gray-900 mb-6 text-center">Provider Coverage</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
             {[
               { name: 'Klook', desc: 'Activities & Tours', emoji: '🟥' },
@@ -238,8 +245,8 @@ export default async function HomePage() {
 
       {/* Footer */}
       <footer className="bg-white border-t border-gray-100 mt-12 py-8 text-center text-gray-400 text-sm">
-        <p>JomCuti — Malaysia Entertainment Price Comparator</p>
-        <p className="mt-1">Prices are updated hourly. Always verify before booking.</p>
+        <p>JomCuti — Malaysian activities and deals discovery</p>
+        <p className="mt-1">Sources may refresh hourly when available. Always verify before booking or ordering.</p>
       </footer>
     </div>
   );

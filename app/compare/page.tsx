@@ -1,4 +1,6 @@
 'use client';
+/* External marketplace images come from changing provider domains. */
+/* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AggregatedEvent } from '@/types';
@@ -30,14 +32,26 @@ function CompareContent() {
 
   useEffect(() => {
     if (!id) return;
-    fetch(`/api/compare?id=${encodeURIComponent(id)}&city=${city}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.error) setError(d.error);
-        else setEvent(d.event);
-      })
-      .catch(() => setError('Failed to load event'))
-      .finally(() => setLoading(false));
+    const controller = new AbortController();
+
+    async function loadEvent() {
+      try {
+        const response = await fetch(`/api/compare?id=${encodeURIComponent(id!)}&city=${encodeURIComponent(city)}`, {
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Failed to load event');
+        setEvent(data.event);
+      } catch (requestError) {
+        if (requestError instanceof DOMException && requestError.name === 'AbortError') return;
+        setError(requestError instanceof Error ? requestError.message : 'Failed to load event');
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    void loadEvent();
+    return () => controller.abort();
   }, [id, city]);
 
   if (loading) {
@@ -78,7 +92,7 @@ function CompareContent() {
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
           <Link href="/" className="text-2xl font-extrabold text-indigo-700">JomCuti 🇲🇾</Link>
           <span className="text-gray-300">/</span>
-          <Link href="/explore" className="text-gray-500 hover:text-indigo-700 text-sm">Explore</Link>
+          <Link href={`/explore?city=${event.city}`} className="text-gray-500 hover:text-indigo-700 text-sm">Explore</Link>
           <span className="text-gray-300">/</span>
           <span className="text-gray-900 text-sm font-medium truncate">{event.title}</span>
         </div>
@@ -134,13 +148,13 @@ function CompareContent() {
           <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-center">
             <p className="text-xs text-gray-500 mb-1">Lowest Price</p>
             <p className="text-2xl font-bold text-green-700">
-              {event.lowestPrice === 0 ? 'FREE' : `RM${event.lowestPrice.toFixed(0)}`}
+              {event.priceStatus === 'free' ? 'FREE' : event.priceStatus === 'priced' ? `RM${event.lowestPrice.toFixed(0)}` : 'Check price'}
             </p>
           </div>
           <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-center">
             <p className="text-xs text-gray-500 mb-1">Highest Price</p>
             <p className="text-2xl font-bold text-red-600">
-              {event.highestPrice === 0 ? 'FREE' : `RM${event.highestPrice.toFixed(0)}`}
+              {event.priceStatus === 'free' && event.highestPrice === 0 ? 'FREE' : event.highestPrice > 0 ? `RM${event.highestPrice.toFixed(0)}` : '—'}
             </p>
           </div>
           <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-center">

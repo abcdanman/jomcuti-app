@@ -56,6 +56,7 @@ export default function FilterBar({ filters, onChange, total }: Props) {
         <div className="flex flex-wrap gap-2">
           {CITIES.map((c) => (
             <button
+              type="button"
               key={c.value}
               onClick={() => onChange({ city: c.value })}
               className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
@@ -73,10 +74,11 @@ export default function FilterBar({ filters, onChange, total }: Props) {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Category */}
         <div>
-          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+          <label htmlFor="event-category" className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
             Category
           </label>
           <select
+            id="event-category"
             value={filters.category}
             onChange={(e) => onChange({ category: e.target.value as Category | 'all' })}
             className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
@@ -91,10 +93,11 @@ export default function FilterBar({ filters, onChange, total }: Props) {
 
         {/* Date */}
         <div>
-          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+          <label htmlFor="event-date" className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
             When
           </label>
           <select
+            id="event-date"
             value={filters.dateFilter}
             onChange={(e) => onChange({ dateFilter: e.target.value as FilterState['dateFilter'] })}
             className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
@@ -109,10 +112,11 @@ export default function FilterBar({ filters, onChange, total }: Props) {
 
         {/* Sort */}
         <div>
-          <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+          <label htmlFor="event-sort" className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
             Sort By
           </label>
           <select
+            id="event-sort"
             value={filters.sortBy}
             onChange={(e) => onChange({ sortBy: e.target.value as FilterState['sortBy'] })}
             className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
@@ -128,10 +132,11 @@ export default function FilterBar({ filters, onChange, total }: Props) {
 
       {/* Max price slider */}
       <div>
-        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+        <label htmlFor="event-max-price" className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
           Max Price: {filters.maxPrice === 0 ? 'Any' : `RM${filters.maxPrice}`}
         </label>
         <input
+          id="event-max-price"
           type="range"
           min={0}
           max={500}
@@ -148,7 +153,7 @@ export default function FilterBar({ filters, onChange, total }: Props) {
 
       {/* Results count */}
       <div className="text-sm text-gray-500 text-right">
-        <span className="font-semibold text-indigo-700">{total}</span> activities found
+        <span className="font-semibold text-indigo-700">{total}</span> events found
       </div>
     </div>
   );
