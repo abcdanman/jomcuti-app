@@ -1,4 +1,6 @@
 import { EventListing, City } from '@/types';
+import { addDays, getMalaysiaDateString } from '@/lib/date';
+import { fetchWithTimeout } from '@/lib/http';
 
 // Ticket2u scraper — Malaysian event ticketing platform
 // Site: https://www.ticket2u.com.my
@@ -19,7 +21,7 @@ export async function fetchTicket2uEvents(city: City): Promise<EventListing[]> {
     const searchCity = CITY_SEARCH[city];
     const url = `https://www.ticket2u.com.my/events?keyword=${encodeURIComponent(searchCity)}`;
 
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
@@ -47,7 +49,7 @@ export async function fetchTicket2uEvents(city: City): Promise<EventListing[]> {
 
       if (!title) return;
 
-      const price = parsePrice(priceText);
+      const { price, priceStatus } = parsePrice(priceText);
 
       results.push({
         id: `ticket2u-${i}-${city}`,
@@ -61,6 +63,7 @@ export async function fetchTicket2uEvents(city: City): Promise<EventListing[]> {
         platform: 'ticket2u',
         platformUrl: link.startsWith('http') ? link : `https://www.ticket2u.com.my${link}`,
         price,
+        priceStatus,
         currency: 'MYR',
         available: true,
         tags: [inferCategoryFromTitle(title)],
@@ -73,10 +76,11 @@ export async function fetchTicket2uEvents(city: City): Promise<EventListing[]> {
   }
 }
 
-function parsePrice(text: string): number {
+function parsePrice(text: string): Pick<EventListing, 'price' | 'priceStatus'> {
+  if (/\bfree\b/i.test(text)) return { price: 0, priceStatus: 'free' };
   const match = text.match(/[\d,]+\.?\d*/);
-  if (!match) return 0;
-  return parseFloat(match[0].replace(',', ''));
+  if (!match) return { price: 0, priceStatus: 'unknown' };
+  return { price: parseFloat(match[0].replace(/,/g, '')), priceStatus: 'priced' };
 }
 
 function parseDateText(text: string): string {
@@ -84,7 +88,7 @@ function parseDateText(text: string): string {
     const d = new Date(text);
     if (!isNaN(d.getTime())) return d.toISOString().split('T')[0];
   } catch {}
-  return new Date().toISOString().split('T')[0];
+  return getMalaysiaDateString();
 }
 
 function inferCategoryFromTitle(title: string): EventListing['category'] {
@@ -100,9 +104,9 @@ function inferCategoryFromTitle(title: string): EventListing['category'] {
 }
 
 function getMockTicket2uData(city: City): EventListing[] {
-  const today = new Date().toISOString().split('T')[0];
-  const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+  const today = getMalaysiaDateString();
+  const nextWeek = addDays(today, 7);
+  const tomorrow = addDays(today, 1);
 
   const allEvents: EventListing[] = [
     {
@@ -117,6 +121,7 @@ function getMockTicket2uData(city: City): EventListing[] {
       platform: 'ticket2u',
       platformUrl: 'https://www.ticket2u.com.my/event/awie-concert',
       price: 88,
+      priceStatus: 'priced',
       originalPrice: 120,
       currency: 'MYR',
       rating: 4.7,
@@ -136,6 +141,7 @@ function getMockTicket2uData(city: City): EventListing[] {
       platform: 'ticket2u',
       platformUrl: 'https://www.ticket2u.com.my/event/kl-comedy-night',
       price: 55,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.4,
       reviewCount: 289,
@@ -144,7 +150,7 @@ function getMockTicket2uData(city: City): EventListing[] {
     },
     {
       id: 'ticket2u-3',
-      title: 'Penang Food Festival 2025',
+      title: 'Penang Food Festival',
       description: 'Celebrate Penang\'s legendary cuisine at the annual food festival.',
       category: 'food',
       city: 'penang',
@@ -154,6 +160,7 @@ function getMockTicket2uData(city: City): EventListing[] {
       platform: 'ticket2u',
       platformUrl: 'https://www.ticket2u.com.my/event/penang-food-fest',
       price: 20,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.8,
       reviewCount: 1230,
@@ -172,6 +179,7 @@ function getMockTicket2uData(city: City): EventListing[] {
       platform: 'ticket2u',
       platformUrl: 'https://www.ticket2u.com.my/event/sabah-jazz',
       price: 150,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.9,
       reviewCount: 750,
@@ -190,6 +198,7 @@ function getMockTicket2uData(city: City): EventListing[] {
       platform: 'ticket2u',
       platformUrl: 'https://www.ticket2u.com.my/event/kl-art-walk',
       price: 35,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.2,
       reviewCount: 340,
@@ -208,6 +217,7 @@ function getMockTicket2uData(city: City): EventListing[] {
       platform: 'ticket2u',
       platformUrl: 'https://www.ticket2u.com.my/event/lima-langkawi',
       price: 30,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.6,
       reviewCount: 890,
@@ -226,6 +236,7 @@ function getMockTicket2uData(city: City): EventListing[] {
       platform: 'ticket2u',
       platformUrl: 'https://www.ticket2u.com.my/event/malacca-night-market',
       price: 15,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.5,
       reviewCount: 620,
@@ -244,6 +255,7 @@ function getMockTicket2uData(city: City): EventListing[] {
       platform: 'ticket2u',
       platformUrl: 'https://www.ticket2u.com.my/event/ipoh-craft-beer-fest',
       price: 45,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.4,
       reviewCount: 310,
@@ -252,5 +264,5 @@ function getMockTicket2uData(city: City): EventListing[] {
     },
   ];
 
-  return allEvents.filter((e) => e.city === city);
+  return allEvents.filter((event) => event.city === city).map((event) => ({ ...event, isSample: true }));
 }

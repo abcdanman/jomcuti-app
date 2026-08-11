@@ -1,4 +1,6 @@
 import { EventListing, City } from '@/types';
+import { getMalaysiaDateString } from '@/lib/date';
+import { fetchWithTimeout } from '@/lib/http';
 
 // Klook affiliate API integration with scraper fallback
 // API docs: https://affiliate.klook.com/api (requires registration)
@@ -39,14 +41,13 @@ export async function fetchKlookEvents(city: City): Promise<EventListing[]> {
     // Fallback to scraper
     return await scrapeKlook(city);
   } catch {
-    console.error('[Klook] Fetch failed, returning empty');
-    return [];
+    return getMockKlookData(city);
   }
 }
 
 async function fetchFromKlookAPI(city: City): Promise<EventListing[]> {
   const cityName = CITY_MAP[city];
-  const res = await fetch(
+  const res = await fetchWithTimeout(
     `https://affiliate.klook.com/v1/activities?city=${encodeURIComponent(cityName)}&per_page=20`,
     {
       headers: {
@@ -65,7 +66,7 @@ async function scrapeKlook(city: City): Promise<EventListing[]> {
   const { load } = await import('cheerio');
   const url = `https://www.klook.com/en-MY/search/?query=${encodeURIComponent(CITY_MAP[city])}`;
 
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     headers: {
       'User-Agent':
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
@@ -95,10 +96,11 @@ async function scrapeKlook(city: City): Promise<EventListing[]> {
           city,
           venue: CITY_MAP[city],
           imageUrl: a.img || a.thumbnail || '',
-          date: new Date().toISOString().split('T')[0],
+          date: getMalaysiaDateString(),
           platform: 'klook',
           platformUrl: `https://www.klook.com${a.url}`,
           price: Number(a.from_price_usd?.MYR || a.from_price || 0),
+          priceStatus: Number(a.from_price_usd?.MYR || a.from_price || 0) > 0 ? 'priced' : 'unknown',
           originalPrice: a.origin_price_usd?.MYR
             ? Number(a.origin_price_usd.MYR)
             : undefined,
@@ -127,10 +129,11 @@ function mapKlookActivity(a: KlookActivity, city: City): EventListing {
     city,
     venue: CITY_MAP[city],
     imageUrl: a.thumbnail,
-    date: new Date().toISOString().split('T')[0],
+    date: getMalaysiaDateString(),
     platform: 'klook',
     platformUrl: a.url,
     price: a.from_price,
+    priceStatus: a.from_price > 0 ? 'priced' : 'unknown',
     originalPrice: a.original_from_price,
     currency: 'MYR',
     rating: a.rating,
@@ -154,7 +157,7 @@ function inferCategory(tags: string[]): EventListing['category'] {
 }
 
 function getMockKlookData(city: City): EventListing[] {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getMalaysiaDateString();
   const allItems: EventListing[] = [
     {
       id: 'klook-mock-1',
@@ -168,6 +171,7 @@ function getMockKlookData(city: City): EventListing[] {
       platform: 'klook',
       platformUrl: 'https://www.klook.com/en-MY/activity/1234-legoland-malaysia/',
       price: 135,
+      priceStatus: 'priced',
       originalPrice: 165,
       currency: 'MYR',
       rating: 4.5,
@@ -187,6 +191,7 @@ function getMockKlookData(city: City): EventListing[] {
       platform: 'klook',
       platformUrl: 'https://www.klook.com/en-MY/activity/5678-kl-tower/',
       price: 49,
+      priceStatus: 'priced',
       originalPrice: 65,
       currency: 'MYR',
       rating: 4.3,
@@ -206,6 +211,7 @@ function getMockKlookData(city: City): EventListing[] {
       platform: 'klook',
       platformUrl: 'https://www.klook.com/en-MY/activity/batu-caves-tour/',
       price: 89,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.6,
       reviewCount: 2107,
@@ -224,6 +230,7 @@ function getMockKlookData(city: City): EventListing[] {
       platform: 'klook',
       platformUrl: 'https://www.klook.com/en-MY/activity/penang-hill/',
       price: 75,
+      priceStatus: 'priced',
       originalPrice: 95,
       currency: 'MYR',
       rating: 4.4,
@@ -243,6 +250,7 @@ function getMockKlookData(city: City): EventListing[] {
       platform: 'klook',
       platformUrl: 'https://www.klook.com/en-MY/activity/langkawi-cable-car/',
       price: 85,
+      priceStatus: 'priced',
       originalPrice: 100,
       currency: 'MYR',
       rating: 4.5,
@@ -262,6 +270,7 @@ function getMockKlookData(city: City): EventListing[] {
       platform: 'klook',
       platformUrl: 'https://www.klook.com/en-MY/activity/langkawi-island-hopping/',
       price: 60,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.6,
       reviewCount: 2890,
@@ -280,6 +289,7 @@ function getMockKlookData(city: City): EventListing[] {
       platform: 'klook',
       platformUrl: 'https://www.klook.com/en-MY/activity/mount-kinabalu-trek/',
       price: 280,
+      priceStatus: 'priced',
       originalPrice: 340,
       currency: 'MYR',
       rating: 4.8,
@@ -299,6 +309,7 @@ function getMockKlookData(city: City): EventListing[] {
       platform: 'klook',
       platformUrl: 'https://www.klook.com/en-MY/activity/kk-marine-park-snorkelling/',
       price: 120,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.7,
       reviewCount: 2100,
@@ -317,6 +328,7 @@ function getMockKlookData(city: City): EventListing[] {
       platform: 'klook',
       platformUrl: 'https://www.klook.com/en-MY/activity/malacca-heritage-tour/',
       price: 55,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.5,
       reviewCount: 1230,
@@ -335,6 +347,7 @@ function getMockKlookData(city: City): EventListing[] {
       platform: 'klook',
       platformUrl: 'https://www.klook.com/en-MY/activity/ipoh-day-tour/',
       price: 120,
+      priceStatus: 'priced',
       originalPrice: 150,
       currency: 'MYR',
       rating: 4.6,
@@ -343,5 +356,5 @@ function getMockKlookData(city: City): EventListing[] {
       tags: ['cave temple', 'heritage', 'food', 'ipoh'],
     },
   ];
-  return allItems.filter((e) => e.city === city);
+  return allItems.filter((event) => event.city === city).map((event) => ({ ...event, isSample: true }));
 }

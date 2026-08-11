@@ -5,10 +5,10 @@ import "./globals.css";
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "JomCuti 🇲🇾 — Malaysia Entertainment Price Comparator",
+  title: "JomCuti 🇲🇾 — Malaysian Activities & Deals",
   description:
-    "Compare entertainment ticket prices across Klook, Ticket2u, TicketMaster and Eventbrite for Malaysia's top cities.",
-  keywords: ["Malaysia", "entertainment", "tickets", "Klook", "Ticket2u", "price comparison"],
+    "Discover Malaysian events and activities, compare listed ticket prices, and browse food and beverage promotions.",
+  keywords: ["Malaysia", "events", "activities", "tickets", "food deals", "price comparison"],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

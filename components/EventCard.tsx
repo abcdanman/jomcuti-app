@@ -1,4 +1,6 @@
 'use client';
+/* External marketplace images come from changing provider domains. */
+/* eslint-disable @next/next/no-img-element */
 import { AggregatedEvent } from '@/types';
 import Link from 'next/link';
 
@@ -88,6 +90,12 @@ export default function EventCard({ event, compact = false }: Props) {
             {event.listings.length} platforms
           </div>
         )}
+
+        {event.isSample && (
+          <div className="absolute bottom-2 left-2 bg-slate-900/85 text-white px-2 py-1 rounded-full text-xs font-semibold">
+            Sample listing
+          </div>
+        )}
       </div>
 
       {/* Content */}
@@ -124,8 +132,10 @@ export default function EventCard({ event, compact = false }: Props) {
         {/* Price row */}
         <div className="flex items-center justify-between">
           <div>
-            {event.lowestPrice === 0 ? (
+            {event.priceStatus === 'free' ? (
               <span className="text-green-600 font-bold text-sm">FREE</span>
+            ) : event.priceStatus === 'unknown' ? (
+              <span className="text-gray-600 font-bold text-sm">Check price</span>
             ) : (
               <div>
                 <span className="text-xs text-gray-500">from </span>
@@ -145,7 +155,7 @@ export default function EventCard({ event, compact = false }: Props) {
             href={`/compare?id=${event.id}&city=${event.city}`}
             className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-2 rounded-lg font-semibold transition-colors"
           >
-            Compare →
+            {event.listings.length > 1 ? 'Compare prices →' : 'View details →'}
           </Link>
         </div>
       </div>

@@ -1,4 +1,6 @@
 import { EventListing, City } from '@/types';
+import { addDays, getMalaysiaDateString } from '@/lib/date';
+import { fetchWithTimeout } from '@/lib/http';
 
 // Eventbrite API — free public API
 // Get your key at: https://www.eventbrite.com/platform/api
@@ -21,7 +23,7 @@ export async function fetchEventbriteEvents(city: City): Promise<EventListing[]>
     const location = encodeURIComponent(CITY_SEARCH[city]);
     const url = `https://www.eventbriteapi.com/v3/events/search/?location.address=${location}&expand=venue,ticket_classes&token=${EB_TOKEN}`;
 
-    const res = await fetch(url);
+    const res = await fetchWithTimeout(url);
     if (!res.ok) return getMockEventbriteData(city);
 
     const data = await res.json();
@@ -42,11 +44,13 @@ interface EBEvent {
   venue?: { name: string };
   ticket_classes?: { cost?: { major_value: string } }[];
   category_id?: string;
+  is_free?: boolean;
 }
 
 function mapEBEvent(e: EBEvent, city: City): EventListing {
   const ticketClass = e.ticket_classes?.find((t) => t.cost);
   const price = ticketClass?.cost?.major_value ? parseFloat(ticketClass.cost.major_value) : 0;
+  const priceStatus = e.is_free ? 'free' : ticketClass?.cost ? 'priced' : 'unknown';
 
   return {
     id: `eventbrite-${e.id}`,
@@ -61,6 +65,7 @@ function mapEBEvent(e: EBEvent, city: City): EventListing {
     platform: 'eventbrite',
     platformUrl: e.url,
     price,
+    priceStatus,
     currency: 'MYR',
     available: true,
     tags: [],
@@ -68,13 +73,13 @@ function mapEBEvent(e: EBEvent, city: City): EventListing {
 }
 
 function getMockEventbriteData(city: City): EventListing[] {
-  const today = new Date().toISOString().split('T')[0];
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+  const today = getMalaysiaDateString();
+  const tomorrow = addDays(today, 1);
 
   const allEvents: EventListing[] = [
     {
       id: 'eventbrite-mock-1',
-      title: 'Tech & Innovation Summit KL 2025',
+      title: 'Tech & Innovation Summit KL',
       description: 'Malaysia\'s biggest tech conference with speakers from Google, Meta and local startups.',
       category: 'other',
       city: 'kuala-lumpur',
@@ -82,8 +87,9 @@ function getMockEventbriteData(city: City): EventListing[] {
       imageUrl: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600',
       date: tomorrow,
       platform: 'eventbrite',
-      platformUrl: 'https://www.eventbrite.com/e/tech-summit-kl-2025',
+      platformUrl: 'https://www.eventbrite.com/d/malaysia--kuala-lumpur/technology/',
       price: 0,
+      priceStatus: 'free',
       currency: 'MYR',
       rating: 4.3,
       reviewCount: 120,
@@ -102,6 +108,7 @@ function getMockEventbriteData(city: City): EventListing[] {
       platform: 'eventbrite',
       platformUrl: 'https://www.eventbrite.com/e/yoga-langkawi',
       price: 30,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.7,
       reviewCount: 88,
@@ -120,6 +127,7 @@ function getMockEventbriteData(city: City): EventListing[] {
       platform: 'eventbrite',
       platformUrl: 'https://www.eventbrite.com/e/malacca-photo-walk',
       price: 25,
+      priceStatus: 'priced',
       currency: 'MYR',
       rating: 4.6,
       reviewCount: 210,
@@ -128,5 +136,5 @@ function getMockEventbriteData(city: City): EventListing[] {
     },
   ];
 
-  return allEvents.filter((e) => e.city === city);
+  return allEvents.filter((event) => event.city === city).map((event) => ({ ...event, isSample: true }));
 }

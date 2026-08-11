@@ -1,5 +1,6 @@
 'use client';
 import { AggregatedEvent } from '@/types';
+import { compareListingsByPrice, getPriceStatus } from '@/lib/event-logic';
 
 const PLATFORM_COLORS: Record<string, { bg: string; text: string; border: string }> = {
   klook: { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200' },
@@ -22,8 +23,9 @@ interface Props {
 }
 
 export default function PriceComparison({ event }: Props) {
-  const sorted = [...event.listings].sort((a, b) => a.price - b.price);
-  const lowest = sorted[0]?.price || 0;
+  const sorted = [...event.listings].sort(compareListingsByPrice);
+  const bestListing = sorted.find((listing) => getPriceStatus(listing) !== 'unknown');
+  const lowest = bestListing?.price || 0;
 
   const savings = event.listings
     .map((l) => (l.originalPrice ? l.originalPrice - l.price : 0))
@@ -32,23 +34,24 @@ export default function PriceComparison({ event }: Props) {
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
       <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-4">
-        <h2 className="text-white font-bold text-lg">Price Comparison</h2>
+        <h2 className="text-white font-bold text-lg">{sorted.length > 1 ? 'Price Comparison' : 'Listing Details'}</h2>
         <p className="text-indigo-200 text-sm">
-          {sorted.length} platform{sorted.length !== 1 ? 's' : ''} — best price:{' '}
+          {sorted.length} provider listing{sorted.length !== 1 ? 's' : ''} — {sorted.length > 1 ? 'best price' : 'listed price'}:{' '}
           <span className="text-white font-bold">
-            {lowest === 0 ? 'FREE' : `RM${lowest.toFixed(0)}`}
+            {event.priceStatus === 'free' ? 'FREE' : event.priceStatus === 'priced' ? `RM${lowest.toFixed(0)}` : 'check provider'}
           </span>
         </p>
       </div>
 
       <div className="divide-y divide-gray-100">
-        {sorted.map((listing, i) => {
+        {sorted.map((listing) => {
           const colors = PLATFORM_COLORS[listing.platform] || {
             bg: 'bg-gray-50',
             text: 'text-gray-700',
             border: 'border-gray-200',
           };
-          const isBest = i === 0;
+          const priceStatus = getPriceStatus(listing);
+          const isBest = listing === bestListing;
           const priceDiff = listing.price - lowest;
 
           return (
@@ -80,13 +83,13 @@ export default function PriceComparison({ event }: Props) {
                   </p>
                 )}
                 <p className={`font-bold text-xl ${isBest ? 'text-green-700' : 'text-gray-900'}`}>
-                  {listing.price === 0 ? 'FREE' : `RM${listing.price.toFixed(0)}`}
+                  {priceStatus === 'free' ? 'FREE' : priceStatus === 'priced' ? `RM${listing.price.toFixed(0)}` : 'Check price'}
                 </p>
                 {isBest ? (
                   <span className="text-xs bg-green-500 text-white px-2 py-0.5 rounded-full font-semibold">
                     Best Price
                   </span>
-                ) : priceDiff > 0 ? (
+                ) : priceStatus === 'priced' && bestListing && priceDiff > 0 ? (
                   <span className="text-xs text-red-500">+RM{priceDiff.toFixed(0)} more</span>
                 ) : null}
               </div>
@@ -102,7 +105,7 @@ export default function PriceComparison({ event }: Props) {
                     : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
                 }`}
               >
-                Book Now →
+                {event.isSample ? 'Verify →' : 'View Offer →'}
               </a>
             </div>
           );
@@ -112,8 +115,15 @@ export default function PriceComparison({ event }: Props) {
       {savings.length > 0 && (
         <div className="bg-amber-50 border-t border-amber-100 p-3 text-center">
           <span className="text-amber-700 text-sm font-medium">
-            💡 You can save up to <strong>RM{Math.max(...savings).toFixed(0)}</strong> by comparing prices
+            💡 Listed saving up to <strong>RM{Math.max(...savings).toFixed(0)}</strong>
+            {sorted.length > 1 ? ' across providers' : ' against the original price'}
           </span>
+        </div>
+      )}
+
+      {event.isSample && (
+        <div className="bg-slate-50 border-t border-slate-200 p-3 text-center text-xs text-slate-600">
+          Sample data is shown because a live provider feed was unavailable. Verify price and availability before booking.
         </div>
       )}
     </div>

@@ -1,7 +1,8 @@
 'use client';
+/* External marketplace images come from changing provider domains. */
+/* eslint-disable @next/next/no-img-element */
+import { useEffect, useState } from 'react';
 import { FnbDeal } from '@/types';
-
-const PAGE_LOADED_AT = Date.now();
 
 const PLATFORM_STYLE: Record<string, { bg: string; text: string; label: string; emoji: string }> = {
   fave:        { bg: 'bg-green-500',  text: 'text-white', label: 'Fave',        emoji: '💚' },
@@ -35,12 +36,21 @@ interface Props {
 }
 
 export default function DealCard({ deal }: Props) {
+  const [copied, setCopied] = useState(false);
   const platform = PLATFORM_STYLE[deal.platform] || PLATFORM_STYLE.merchant;
   const dealStyle = DEAL_TYPE_STYLE[deal.dealType] || { bg: 'bg-gray-100', text: 'text-gray-700' };
 
-  const isExpiringSoon =
-    deal.validUntil &&
-    new Date(deal.validUntil).getTime() - PAGE_LOADED_AT < 3 * 86400000;
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = window.setTimeout(() => setCopied(false), 2_000);
+    return () => window.clearTimeout(timeout);
+  }, [copied]);
+
+  async function copyVoucher() {
+    if (!deal.voucherCode || deal.isSample || !navigator.clipboard) return;
+    await navigator.clipboard.writeText(deal.voucherCode);
+    setCopied(true);
+  }
 
   return (
     <div className="group bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100 flex flex-col">
@@ -73,6 +83,12 @@ export default function DealCard({ deal }: Props) {
         {deal.isHot && !deal.isNew && (
           <div className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full font-bold animate-pulse">
             🔥 HOT
+          </div>
+        )}
+
+        {deal.isSample && (
+          <div className="absolute bottom-2 right-2 bg-slate-900/85 text-white text-xs px-2 py-1 rounded-full font-semibold">
+            Sample listing
           </div>
         )}
 
@@ -123,16 +139,20 @@ export default function DealCard({ deal }: Props) {
 
         {/* Voucher code */}
         {deal.voucherCode && (
-          <div
-            className="flex items-center gap-2 bg-indigo-50 border border-dashed border-indigo-300 rounded-lg px-3 py-2 mb-3 cursor-pointer hover:bg-indigo-100 transition-colors"
-            onClick={() => navigator.clipboard?.writeText(deal.voucherCode!)}
-            title="Click to copy"
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 bg-indigo-50 border border-dashed border-indigo-300 rounded-lg px-3 py-2 mb-3 text-left enabled:cursor-pointer enabled:hover:bg-indigo-100 transition-colors disabled:cursor-default"
+            onClick={copyVoucher}
+            disabled={deal.isSample}
+            title={deal.isSample ? 'Example code — verify on the provider site' : 'Copy voucher code'}
           >
             <span className="text-indigo-600 font-mono font-bold text-sm tracking-widest">
               {deal.voucherCode}
             </span>
-            <span className="text-indigo-400 text-xs ml-auto">📋 tap to copy</span>
-          </div>
+            <span className="text-indigo-500 text-xs ml-auto">
+              {deal.isSample ? 'example code' : copied ? '✓ copied' : '📋 copy'}
+            </span>
+          </button>
         )}
 
         {/* Rating */}
@@ -148,8 +168,8 @@ export default function DealCard({ deal }: Props) {
 
         {/* Expiry */}
         {deal.validUntil && (
-          <p className={`text-xs mb-3 ${isExpiringSoon ? 'text-red-500 font-semibold' : 'text-gray-400'}`}>
-            {isExpiringSoon ? '⏳ Expiring soon · ' : 'Valid until '}
+          <p className="text-xs mb-3 text-gray-500">
+            Valid until{' '}
             {new Date(deal.validUntil).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })}
           </p>
         )}
@@ -162,7 +182,7 @@ export default function DealCard({ deal }: Props) {
             rel="noopener noreferrer"
             className="block w-full text-center bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm py-2.5 rounded-xl transition-colors"
           >
-            Grab Deal →
+            {deal.isSample ? 'Verify with provider →' : 'Grab deal →'}
           </a>
         </div>
       </div>
